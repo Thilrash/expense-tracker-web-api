@@ -1,10 +1,16 @@
+using ExpenseTracker.Api.Infrastructure;
+using ExpenseTracker.Core.Abstractions;
 using Scalar.AspNetCore;
 using ExpenseTracker.Data;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<FluentValidationFilter>());
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi();
 
 var connectionString = builder.Configuration.GetConnectionString("Default") 
@@ -15,7 +21,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
+// TEMPORARY: replaced by a JWT-based implementation in Step 6
+builder.Services.AddScoped<ICurrentUser, DevCurrentUser>();
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
