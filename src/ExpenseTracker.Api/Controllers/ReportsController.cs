@@ -1,11 +1,14 @@
 using ExpenseTracker.Api.Contracts;
 using ExpenseTracker.Core.Abstractions;
 using ExpenseTracker.Data;
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace ExpenseTracker.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/reports")]
 public class ReportsController(AppDbContext dbContext, ICurrentUser currentUser) : ControllerBase
