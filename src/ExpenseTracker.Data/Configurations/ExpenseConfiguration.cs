@@ -1,4 +1,6 @@
 using ExpenseTracker.Core.Entities;
+using ExpenseTracker.Data.Identity;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,14 +21,17 @@ public class ExpenseConfiguration: IEntityTypeConfiguration<Expense>
             .HasPrecision(12, 2);
         builder.Property(e => e.Description)
             .HasMaxLength(500);
-        builder.Property(e => e.UserId)
-            .IsRequired()
-            .HasMaxLength(450);
+        builder.Property(e => e.UserId).IsRequired();
         
         builder.HasOne(e => e.Category)
             .WithMany(c => c.Expenses)
             .HasForeignKey(e => e.CategoryId)
             .OnDelete(DeleteBehavior.Restrict); // can't delete a category that has expenses
+        
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(e => e.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
         
         // Most queries filter by user and date range
         builder.HasIndex(e => new { e.UserId, e.Date });
