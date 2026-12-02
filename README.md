@@ -29,14 +29,22 @@ This is a learning and portfolio project, built step by step. The goal is clean,
 | Containers | Docker, Docker Compose |
 | CI/CD | GitHub Actions |
 
-## Security practices
+## Security
 
-- Passwords hashed by ASP.NET Core Identity
-- EF Core parameterized queries (no raw SQL string building)
-- Input validation on every request model
-- Rate limiting, strict CORS and security headers
-- Secrets kept out of Git (environment variables, user secrets)
-- Automated checks: Dependabot, CodeQL, Gitleaks, Trivy
+Reviewed against the OWASP API Security Top 10 (2023):
+
+| Risk | Status |
+|---|---|
+| API1 Broken object-level authorization | Every query filters by the authenticated user's id; other users' records return 404 |
+| API2 Broken authentication | ASP.NET Core Identity (PBKDF2), 12+ character passwords, lockout after 5 failures, 30-minute JWTs, rate-limited login. Not yet: MFA, refresh tokens |
+| API3 Broken object property-level authorization | Request and response DTOs only, so no mass assignment |
+| API4 Unrestricted resource consumption | Rate limiting, page size capped at 100, 64 KB body limit |
+| API5 Broken function-level authorization | All endpoints require authentication by default; only auth and health are anonymous |
+| API6 Unrestricted access to sensitive flows | Registration is rate-limited. Accepted risk: no email verification or CAPTCHA |
+| API7 Server-side request forgery | Not applicable, the API makes no outbound requests |
+| API8 Security misconfiguration | Strict CORS, security headers, no server header, secrets outside Git, API docs only in development |
+| API9 Improper inventory management | Single API version, docs not exposed in production |
+| API10 Unsafe consumption of APIs | Not applicable, no third-party APIs consumed |
 
 ## Prerequisites
 

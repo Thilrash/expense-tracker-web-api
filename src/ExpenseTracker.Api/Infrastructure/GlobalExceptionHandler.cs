@@ -19,6 +19,11 @@ public class GlobalExceptionHandler(
             status = StatusCodes.Status409Conflict;
             title = "That item already exists.";
         }
+        else if (exception is BadHttpRequestException badRequest)
+        {
+            status = badRequest.StatusCode;   // e.g. 413 when the body is too large
+            title = "The request could not be processed.";
+        }
         else
         {
             logger.LogError(exception, "Unhandled exception");
