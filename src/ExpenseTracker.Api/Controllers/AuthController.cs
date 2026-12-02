@@ -5,13 +5,15 @@ using ExpenseTracker.Data.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ExpenseTracker.Api.Controllers;
 
 [ApiController]
 [AllowAnonymous]
+[EnableRateLimiting("auth")]
 [Route("api/auth")]
-public class AuthController(UserManager<ApplicationUser> userManager, JwtTokenService tokens) : ControllerBase
+public class AuthController(UserManager<ApplicationUser> userManager, JwtTokenService tokens, ILogger<AuthController> logger) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
@@ -28,6 +30,7 @@ public class AuthController(UserManager<ApplicationUser> userManager, JwtTokenSe
         }
 
         var token = tokens.Create(user);
+        logger.LogInformation("User {UserId} registered", user.Id);
         return new AuthResponse(token.Token, token.ExpiresAt, email);
     }
     
@@ -38,12 +41,16 @@ public class AuthController(UserManager<ApplicationUser> userManager, JwtTokenSe
         if (user is null) return InvalidCredentials();
 
         if (await userManager.IsLockedOutAsync(user))
+        {
+            logger.LogWarning("Login blocked, user {UserId} is locked out", user.Id);
             return Problem(statusCode: StatusCodes.Status429TooManyRequests,
                 title: "Too many failed attempts. Try again later.");
+        }
 
         if (!await userManager.CheckPasswordAsync(user, request.Password))
         {
             await userManager.AccessFailedAsync(user); // counts toward lockout
+            logger.LogWarning("Failed login for user {UserId}", user.Id);
             return InvalidCredentials();
         }
 
