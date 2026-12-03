@@ -14,9 +14,7 @@ public class ApiCollection : ICollectionFixture<ApiFactory>;
 
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-        .WithImage("postgres:17")
-        .Build();
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17").Build();
 
     public ApiFactory()
     {
