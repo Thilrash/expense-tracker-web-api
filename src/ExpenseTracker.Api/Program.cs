@@ -12,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.AddServerHeader = false;              // don't advertise "Server: Kestrel"
+    options.AddServerHeader = false; // don't advertise "Server: Kestrel"
     options.Limits.MaxRequestBodySize = 64 * 1024; // our JSON bodies are tiny
 });
 
@@ -42,6 +42,9 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithMethods("GET", "POST", "PUT", "DELETE")
     .WithHeaders("Authorization", "Content-Type")));
 
+var globalPermitLimit = builder.Configuration.GetValue("RateLimiting:PermitLimit", 100);
+var authPermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitLimit", 10);
+
 // Rate limiting
 builder.Services.AddRateLimiter(options =>
 {
@@ -56,7 +59,7 @@ builder.Services.AddRateLimiter(options =>
 
         return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = 100,
+            PermitLimit = globalPermitLimit,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         });
@@ -67,7 +70,7 @@ builder.Services.AddRateLimiter(options =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = 10,
+            PermitLimit = authPermitLimit,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
