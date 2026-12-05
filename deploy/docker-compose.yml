@@ -1,0 +1,66 @@
+name: expense-tracker-prod
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: expense_tracker
+      POSTGRES_USER: expense
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expense -d expense_tracker"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [backend]          # no published ports: only the API can reach the database
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"   # trust Caddy's X-Forwarded-* headers (real client IPs, https)
+      ConnectionStrings__Default: Host=db;Port=5432;Database=expense_tracker;Username=expense;Password=${POSTGRES_PASSWORD}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+      Cors__AllowedOrigins__0: ${CORS_ORIGIN:?Set CORS_ORIGIN in .env}
+      Database__MigrateOnStartup: "true"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks: [backend, web]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data        # certificates live here: keep this volume
+      - caddy_config:/config
+    networks: [web]
+
+networks:
+  backend:
+    internal: true              # the database network has no internet access
+  web:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
